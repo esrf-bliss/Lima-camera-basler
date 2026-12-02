@@ -24,6 +24,8 @@ build-win:
   script:
     - conda config --set channel_priority flexible
     - conda build ./conda/camera --output-folder=dist/ -c conda-forge --channel=http://bcu-ci.esrf.fr/stable
+    # pwsh: conda is a function, a failure would not fail the job
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   tags:
     - win
 
