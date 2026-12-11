@@ -1659,7 +1659,8 @@ void Camera::getAutoGain(bool& auto_gain) const
     {
         if (GenApi::IsAvailable(Camera_->GainAuto))
         {
-            auto_gain = Camera_->GainAuto.GetValue();
+            // universal enum is not ordered Off=0, compare explicitly
+            auto_gain = Camera_->GainAuto.GetValue() != GainAuto_Off;
         }
         else
         {
