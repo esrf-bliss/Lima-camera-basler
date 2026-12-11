@@ -109,6 +109,50 @@ class Basler(Device):
 
         self.set_state(DevState.ON)
 
+        # GigE only attributes, not created for USB cameras
+        cam = self._BaslerCam
+        if cam is not None and cam.isGigE() and not getattr(self, "_gige_attrs_added", False):
+            for attr_data_dict in self._GigEAttributes:
+                attr_data_dict = dict(attr_data_dict, fget=self._read_gige_attr)
+                if attr_data_dict["access"] == AttrWriteType.READ_WRITE:
+                    attr_data_dict["fset"] = self._write_gige_attr
+                self.add_attribute(PyTango.AttrData.from_dict(attr_data_dict))
+            self._gige_attrs_added = True
+
+    _GigEAttributes = (
+        {
+            "name": "packet_size",
+            "dtype": PyTango.DevLong,
+            "access": AttrWriteType.READ_WRITE,
+            "unit": "bytes",
+            "doc": "GigE stream channel packet size in bytes, must fit the network MTU, "
+                   "not writable during acquisition",
+        },
+        {
+            "name": "inter_packet_delay",
+            "dtype": PyTango.DevLong,
+            "access": AttrWriteType.READ_WRITE,
+            "unit": "ticks",
+            "doc": "GigE inter-packet delay in camera timestamp ticks, "
+                   "see timestamp_tick_frequency",
+        },
+        {
+            "name": "timestamp_tick_frequency",
+            "dtype": PyTango.DevLong64,
+            "access": AttrWriteType.READ,
+            "unit": "Hz",
+            "doc": "GigE timestamp tick frequency, gives the inter_packet_delay tick duration",
+        },
+    )
+
+    def _read_gige_attr(self, attr):
+        getter = "get" + attr.get_name().title().replace("_", "")
+        attr.set_value(getattr(self._BaslerCam, getter)())
+
+    def _write_gige_attr(self, attr):
+        setter = "set" + attr.get_name().title().replace("_", "")
+        getattr(self._BaslerCam, setter)(attr.get_write_value())
+
     # ------------------------------------------------------------------
     #    Commands
     # ------------------------------------------------------------------
@@ -213,45 +257,6 @@ class Basler(Device):
         doc="continuous auto gain on/off, always False if not supported",
         fget=_auto_gain_fget,
         fset=_auto_gain_fset,
-    )
-
-    _packet_size_fget, _packet_size_fset = AttrHelper.make_fget_fset(
-        "packet_size", lambda self: self._BaslerCam
-    )
-    # python name differs to not shadow the packet_size device property
-    packet_size_attr = attribute(
-        name="packet_size",
-        dtype=int,
-        access=AttrWriteType.READ_WRITE,
-        unit="bytes",
-        doc="GigE stream channel packet size in bytes, must fit the network MTU, not writable during acquisition",
-        fget=_packet_size_fget,
-        fset=_packet_size_fset,
-    )
-
-    _inter_packet_delay_fget, _inter_packet_delay_fset = AttrHelper.make_fget_fset(
-        "inter_packet_delay", lambda self: self._BaslerCam
-    )
-    # python name differs to not shadow the inter_packet_delay device property
-    inter_packet_delay_attr = attribute(
-        name="inter_packet_delay",
-        dtype=int,
-        access=AttrWriteType.READ_WRITE,
-        unit="ticks",
-        doc="GigE inter-packet delay in camera timestamp ticks (GevTimestampTickFrequency)",
-        fget=_inter_packet_delay_fget,
-        fset=_inter_packet_delay_fset,
-    )
-
-    _timestamp_tick_frequency_fget, _ = AttrHelper.make_fget_fset(
-        "timestamp_tick_frequency", lambda self: self._BaslerCam
-    )
-    timestamp_tick_frequency = attribute(
-        dtype=int,
-        access=AttrWriteType.READ,
-        unit="Hz",
-        doc="GigE timestamp tick frequency, gives the inter_packet_delay tick duration",
-        fget=_timestamp_tick_frequency_fget,
     )
 
 

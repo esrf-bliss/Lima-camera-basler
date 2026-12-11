@@ -172,6 +172,7 @@ class BASLER_EXPORT Camera
     void reset();
 
     bool isGainAvailable() const;
+    bool isGigE() const;
     void setGain(double gain);
     void getGain(double& gain) const;
 

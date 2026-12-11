@@ -47,7 +47,7 @@ output1_line_source            rw      DevString               Select a source f
 user_output_lin1               rw      DevBoolean              Switch on/off UserOuput on output1 line **(\*)**
 temperature                    ro      DevFloat                Temperature of the camera core
 frame_rate                     ro      DevDouble               Maximum frame rate (fps) for the current Roi/Bin, exposure and bandwidth settings
-gain                           rw      DevDouble               Normalized gain in range [0.0, 1.0], writing disables auto gain
+gain                           rw      DevDouble               Normalized gain in range [0.0, 1.0], writing a new value disables auto gain
 auto_gain                      rw      DevBoolean              Continuous auto gain on/off (False if not supported by the camera)
 packet_size                    rw      DevLong                 GigE packet size, in bytes **(\*\*)**
 inter_packet_delay             rw      DevLong                 GigE inter packet delay, in ticks **(\*\*)**
@@ -56,7 +56,7 @@ timestamp_tick_frequency       ro      DevLong64               GigE timestamp ti
 
 **(\*)** Use the command getAttrStringValueList to get the list of the supported value for these attributes. 
 
-**(\*\*)** GigE cameras only. The *packet_size* and *inter_packet_delay* properties give the values applied at startup,
+**(\*\*)** GigE cameras only, these attributes are not created for USB cameras. The *packet_size* and *inter_packet_delay* properties give the values applied at startup,
 the attributes allow to change them at runtime. The packet size must fit the network MTU (use jumbo frames for 8000)
 and cannot be changed during an acquisition.
 The inter packet delay is expressed in camera timestamp ticks, the tick duration is 1 / *timestamp_tick_frequency*

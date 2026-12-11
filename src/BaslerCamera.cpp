@@ -1437,6 +1437,9 @@ void Camera::setPacketSize(int isize)
 void Camera::getPacketSize(int& isize)
 {
     DEB_MEMBER_FUNCT();
+    isize = 0;
+    if (!GenApi::IsAvailable(Camera_->GevSCPSPacketSize))
+        return;
     try
     {
         isize = Camera_->GevSCPSPacketSize.GetValue();
@@ -1471,6 +1474,9 @@ void Camera::setInterPacketDelay(int ipd)
 void Camera::getInterPacketDelay(int& ipd)
 {
     DEB_MEMBER_FUNCT();
+    ipd = 0;
+    if (!GenApi::IsAvailable(Camera_->GevSCPD))
+        return;
     try
     {
         ipd = Camera_->GevSCPD.GetValue();
@@ -1488,6 +1494,8 @@ void Camera::getTimestampTickFrequency(long long& freq)
 {
     DEB_MEMBER_FUNCT();
     freq = 0;
+    if (!GenApi::IsAvailable(Camera_->GevTimestampTickFrequency))
+        return;
     try
     {
         freq = Camera_->GevTimestampTickFrequency.GetValue();
@@ -1515,6 +1523,14 @@ void Camera::setSocketBufferSize(int sbs)
 bool Camera::isGainAvailable() const
 {
     return GenApi::IsAvailable(Camera_->GainRaw);
+}
+
+//-----------------------------------------------------
+// isGigE
+//-----------------------------------------------------
+bool Camera::isGigE() const
+{
+    return !m_is_usb;
 }
 
 
@@ -1669,6 +1685,14 @@ void Camera::setGain(double gain)
     int raw_gain, low_limit, high_limit;
     if (gain < 0. || gain > 1.)
       THROW_HW_ERROR(InvalidValue) << "Gain must be in range <0.0,1.0>";
+    // unchanged value (e.g. client cache rewrite): keep auto gain
+    double cur_gain;
+    getGain(cur_gain);
+    if (fabs(cur_gain - gain) < 1e-9)
+    {
+        DEB_TRACE() << "Gain unchanged, nothing to do";
+        return;
+    }
     try
     {
         // you want to set the gain, remove autogain
