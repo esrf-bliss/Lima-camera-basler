@@ -151,6 +151,7 @@ class BASLER_EXPORT Camera
     void getPacketSize(int& isize);    
     void setInterPacketDelay(int ipd);
     void getInterPacketDelay(int& ipd);
+    void getTimestampTickFrequency(long long& freq);
     void getMaxThroughput(int& ipd);    
     void getCurrentThroughput(int& ipd);
     void getBandwidthAssigned(int& ipd);
@@ -171,6 +172,7 @@ class BASLER_EXPORT Camera
     void reset();
 
     bool isGainAvailable() const;
+    bool isGigE() const;
     void setGain(double gain);
     void getGain(double& gain) const;
 

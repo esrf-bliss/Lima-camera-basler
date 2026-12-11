@@ -109,6 +109,75 @@ class Basler(Device):
 
         self.set_state(DevState.ON)
 
+        # GigE only attributes, not created for USB cameras
+        cam = self._BaslerCam
+        if cam is not None and cam.isGigE() and not getattr(self, "_gige_attrs_added", False):
+            for attr_data_dict in self._GigEAttributes:
+                name = attr_data_dict["name"]
+                # specific _read_<name>/_write_<name> if any, else generic getX/setX
+                attr_data_dict = dict(
+                    attr_data_dict, fget=getattr(self, "_read_" + name, self._read_gige_attr)
+                )
+                if attr_data_dict["access"] == AttrWriteType.READ_WRITE:
+                    attr_data_dict["fset"] = getattr(self, "_write_" + name, self._write_gige_attr)
+                self.add_attribute(PyTango.AttrData.from_dict(attr_data_dict))
+            self._gige_attrs_added = True
+
+    _GigEAttributes = (
+        {
+            "name": "packet_size",
+            "dtype": PyTango.DevLong,
+            "access": AttrWriteType.READ_WRITE,
+            "unit": "bytes",
+            "doc": "GigE stream channel packet size in bytes, must fit the network MTU, "
+                   "not writable during acquisition",
+        },
+        {
+            "name": "inter_packet_delay",
+            "dtype": PyTango.DevLong,
+            "access": AttrWriteType.READ_WRITE,
+            "unit": "ticks",
+            "doc": "GigE inter-packet delay in camera timestamp ticks, "
+                   "see timestamp_tick_frequency",
+        },
+        {
+            "name": "inter_packet_delay_us",
+            "dtype": PyTango.DevDouble,
+            "access": AttrWriteType.READ_WRITE,
+            "unit": "us",
+            "doc": "GigE inter-packet delay in microseconds, rounded to the camera tick",
+        },
+        {
+            "name": "timestamp_tick_frequency",
+            "dtype": PyTango.DevLong64,
+            "access": AttrWriteType.READ,
+            "unit": "Hz",
+            "doc": "GigE timestamp tick frequency, gives the inter_packet_delay tick duration",
+        },
+    )
+
+    def _read_gige_attr(self, attr):
+        getter = "get" + attr.get_name().title().replace("_", "")
+        attr.set_value(getattr(self._BaslerCam, getter)())
+
+    def _write_gige_attr(self, attr):
+        setter = "set" + attr.get_name().title().replace("_", "")
+        getattr(self._BaslerCam, setter)(attr.get_write_value())
+
+    def _tick_frequency(self):
+        freq = self._BaslerCam.getTimestampTickFrequency()
+        if freq <= 0:
+            raise RuntimeError("Camera timestamp tick frequency not available")
+        return freq
+
+    def _read_inter_packet_delay_us(self, attr):
+        ticks = self._BaslerCam.getInterPacketDelay()
+        attr.set_value(ticks * 1e6 / self._tick_frequency())
+
+    def _write_inter_packet_delay_us(self, attr):
+        ticks = round(attr.get_write_value() * self._tick_frequency() / 1e6)
+        self._BaslerCam.setInterPacketDelay(int(ticks))
+
     # ------------------------------------------------------------------
     #    Commands
     # ------------------------------------------------------------------
@@ -189,6 +258,30 @@ class Basler(Device):
             "current the Roi/Bin, exposure and bandwidth settings."
         ),
         fget=_frame_rate_fget,
+    )
+
+    _gain_fget, _gain_fset = AttrHelper.make_fget_fset(
+        "gain", lambda self: self._BaslerCam
+    )
+    gain = attribute(
+        dtype=float,
+        access=AttrWriteType.READ_WRITE,
+        unit="N/A",
+        doc="normalized gain in range [0.0, 1.0], setting it disables auto gain",
+        fget=_gain_fget,
+        fset=_gain_fset,
+    )
+
+    _auto_gain_fget, _auto_gain_fset = AttrHelper.make_fget_fset(
+        "auto_gain", lambda self: self._BaslerCam
+    )
+    auto_gain = attribute(
+        dtype=bool,
+        access=AttrWriteType.READ_WRITE,
+        unit="N/A",
+        doc="continuous auto gain on/off, always False if not supported",
+        fget=_auto_gain_fget,
+        fset=_auto_gain_fset,
     )
 
 

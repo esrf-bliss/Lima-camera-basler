@@ -1418,6 +1418,9 @@ void Camera::setPacketSize(int isize)
     DEB_MEMBER_FUNCT();
     DEB_PARAM() << DEB_VAR1(isize);
     DEB_TRACE()<<"setPacketSize : "<<isize;
+    // packet size is locked by the stream grabber while grabbing
+    if (Camera_->IsGrabbing())
+        THROW_HW_ERROR(Error) << "Cannot change packet size during acquisition";
     try
     {
         Camera_->GevSCPSPacketSize.SetValue(isize);
@@ -1434,6 +1437,9 @@ void Camera::setPacketSize(int isize)
 void Camera::getPacketSize(int& isize)
 {
     DEB_MEMBER_FUNCT();
+    isize = 0;
+    if (!GenApi::IsAvailable(Camera_->GevSCPSPacketSize))
+        return;
     try
     {
         isize = Camera_->GevSCPSPacketSize.GetValue();
@@ -1468,6 +1474,9 @@ void Camera::setInterPacketDelay(int ipd)
 void Camera::getInterPacketDelay(int& ipd)
 {
     DEB_MEMBER_FUNCT();
+    ipd = 0;
+    if (!GenApi::IsAvailable(Camera_->GevSCPD))
+        return;
     try
     {
         ipd = Camera_->GevSCPD.GetValue();
@@ -1476,6 +1485,26 @@ void Camera::getInterPacketDelay(int& ipd)
     {
         DEB_WARNING() << e.GetDescription();
     }
+}
+
+//-----------------------------------------------------
+// tick frequency (Hz) of the inter-packet delay unit
+//-----------------------------------------------------
+void Camera::getTimestampTickFrequency(long long& freq)
+{
+    DEB_MEMBER_FUNCT();
+    freq = 0;
+    if (!GenApi::IsAvailable(Camera_->GevTimestampTickFrequency))
+        return;
+    try
+    {
+        freq = Camera_->GevTimestampTickFrequency.GetValue();
+    }
+    catch (Pylon::GenericException &e)
+    {
+        DEB_WARNING() << e.GetDescription();
+    }
+    DEB_RETURN() << DEB_VAR1(freq);
 }
 
 //-----------------------------------------------------
@@ -1494,6 +1523,14 @@ void Camera::setSocketBufferSize(int sbs)
 bool Camera::isGainAvailable() const
 {
     return GenApi::IsAvailable(Camera_->GainRaw);
+}
+
+//-----------------------------------------------------
+// isGigE
+//-----------------------------------------------------
+bool Camera::isGigE() const
+{
+    return !m_is_usb;
 }
 
 
@@ -1622,7 +1659,8 @@ void Camera::getAutoGain(bool& auto_gain) const
     {
         if (GenApi::IsAvailable(Camera_->GainAuto))
         {
-            auto_gain = Camera_->GainAuto.GetValue();
+            // universal enum is not ordered Off=0, compare explicitly
+            auto_gain = Camera_->GainAuto.GetValue() != GainAuto_Off;
         }
         else
         {
@@ -1648,6 +1686,14 @@ void Camera::setGain(double gain)
     int raw_gain, low_limit, high_limit;
     if (gain < 0. || gain > 1.)
       THROW_HW_ERROR(InvalidValue) << "Gain must be in range <0.0,1.0>";
+    // unchanged value (e.g. client cache rewrite): keep auto gain
+    double cur_gain;
+    getGain(cur_gain);
+    if (fabs(cur_gain - gain) < 1e-9)
+    {
+        DEB_TRACE() << "Gain unchanged, nothing to do";
+        return;
+    }
     try
     {
         // you want to set the gain, remove autogain

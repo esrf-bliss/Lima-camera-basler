@@ -14,8 +14,8 @@ Properties
 Property name	         Mandatory	 Default value	                   Description
 ======================== =============== ================================= =====================================
 camera_id                No              uname://*<server instance name>*  The camera ID (see details below)
-packet_size              No              8000                              the packet size
-inter_packet_delay       No              0                                 The inter packet delay
+packet_size              No              8000                              The packet size, in bytes
+inter_packet_delay       No              0                                 The inter packet delay, in ticks
 frame_transmission_delay No              0                                 The frame transmission delay
 force_video_mode         No              False                             To force a B/W camera to generate video format
 ======================== =============== ================================= =====================================
@@ -46,9 +46,23 @@ test_image_selector            rw      DevString               Select a test ima
 output1_line_source            rw      DevString               Select a source for I/O output1 line **(\*)**
 user_output_lin1               rw      DevBoolean              Switch on/off UserOuput on output1 line **(\*)**
 temperature                    ro      DevFloat                Temperature of the camera core
+frame_rate                     ro      DevDouble               Maximum frame rate (fps) for the current Roi/Bin, exposure and bandwidth settings
+gain                           rw      DevDouble               Normalized gain in range [0.0, 1.0], writing a new value disables auto gain
+auto_gain                      rw      DevBoolean              Continuous auto gain on/off (False if not supported by the camera)
+packet_size                    rw      DevLong                 GigE packet size, in bytes **(\*\*)**
+inter_packet_delay             rw      DevLong                 GigE inter packet delay, in ticks **(\*\*)**
+inter_packet_delay_us          rw      DevDouble               GigE inter packet delay, in microseconds **(\*\*)**
+timestamp_tick_frequency       ro      DevLong64               GigE timestamp tick frequency, in Hz **(\*\*)**
 ============================== ======= ======================= ============================================================
 
 **(\*)** Use the command getAttrStringValueList to get the list of the supported value for these attributes. 
+
+**(\*\*)** GigE cameras only, these attributes are not created for USB cameras. The *packet_size* and *inter_packet_delay* properties give the values applied at startup,
+the attributes allow to change them at runtime. The packet size must fit the network MTU (use jumbo frames for 8000)
+and cannot be changed during an acquisition.
+The *inter_packet_delay* property and attribute are expressed in camera timestamp ticks, the tick duration is
+1 / *timestamp_tick_frequency* (usually 125 MHz, i.e. 8 ns per tick). The *inter_packet_delay_us* attribute gives
+the same delay in microseconds, a written value is rounded to the nearest tick.
 
 
 Commands

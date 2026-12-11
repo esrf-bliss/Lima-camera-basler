@@ -83,7 +83,12 @@ namespace Basler
     void setBin(const Bin&);
     void getBin(Bin& /Out/);
 
+    void setPacketSize(int isize);
+    void getPacketSize(int& isize /Out/);
+
     void setInterPacketDelay(int ipd);
+    void getInterPacketDelay(int& ipd /Out/);
+    void getTimestampTickFrequency(long long& freq /Out/);
 
     void setSocketBufferSize(int sbs);
 
@@ -108,6 +113,7 @@ namespace Basler
 	
 
     bool isTemperatureAvailable() const;
+    bool isGigE() const;
     void getTemperature(double& temperature /Out/);
     void isColor(bool& color_flag /Out/) const;
     void hasVideoCapability(bool& video_flag /Out/) const;
