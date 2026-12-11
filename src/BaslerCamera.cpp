@@ -1418,6 +1418,9 @@ void Camera::setPacketSize(int isize)
     DEB_MEMBER_FUNCT();
     DEB_PARAM() << DEB_VAR1(isize);
     DEB_TRACE()<<"setPacketSize : "<<isize;
+    // packet size is locked by the stream grabber while grabbing
+    if (Camera_->IsGrabbing())
+        THROW_HW_ERROR(Error) << "Cannot change packet size during acquisition";
     try
     {
         Camera_->GevSCPSPacketSize.SetValue(isize);

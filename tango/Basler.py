@@ -191,6 +191,58 @@ class Basler(Device):
         fget=_frame_rate_fget,
     )
 
+    _gain_fget, _gain_fset = AttrHelper.make_fget_fset(
+        "gain", lambda self: self._BaslerCam
+    )
+    gain = attribute(
+        dtype=float,
+        access=AttrWriteType.READ_WRITE,
+        unit="N/A",
+        doc="normalized gain in range [0.0, 1.0], setting it disables auto gain",
+        fget=_gain_fget,
+        fset=_gain_fset,
+    )
+
+    _auto_gain_fget, _auto_gain_fset = AttrHelper.make_fget_fset(
+        "auto_gain", lambda self: self._BaslerCam
+    )
+    auto_gain = attribute(
+        dtype=bool,
+        access=AttrWriteType.READ_WRITE,
+        unit="N/A",
+        doc="continuous auto gain on/off, always False if not supported",
+        fget=_auto_gain_fget,
+        fset=_auto_gain_fset,
+    )
+
+    _packet_size_fget, _packet_size_fset = AttrHelper.make_fget_fset(
+        "packet_size", lambda self: self._BaslerCam
+    )
+    # python name differs to not shadow the packet_size device property
+    packet_size_attr = attribute(
+        name="packet_size",
+        dtype=int,
+        access=AttrWriteType.READ_WRITE,
+        unit="bytes",
+        doc="GigE stream channel packet size in bytes, must fit the network MTU, not writable during acquisition",
+        fget=_packet_size_fget,
+        fset=_packet_size_fset,
+    )
+
+    _inter_packet_delay_fget, _inter_packet_delay_fset = AttrHelper.make_fget_fset(
+        "inter_packet_delay", lambda self: self._BaslerCam
+    )
+    # python name differs to not shadow the inter_packet_delay device property
+    inter_packet_delay_attr = attribute(
+        name="inter_packet_delay",
+        dtype=int,
+        access=AttrWriteType.READ_WRITE,
+        unit="ticks",
+        doc="GigE inter-packet delay in camera timestamp ticks (GevTimestampTickFrequency)",
+        fget=_inter_packet_delay_fget,
+        fset=_inter_packet_delay_fset,
+    )
+
 
 #----------------------------------------------------------------------------
 # Plugins
