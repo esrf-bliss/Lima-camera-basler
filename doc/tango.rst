@@ -51,6 +51,7 @@ gain                           rw      DevDouble               Normalized gain i
 auto_gain                      rw      DevBoolean              Continuous auto gain on/off (False if not supported by the camera)
 packet_size                    rw      DevLong                 GigE packet size, in bytes **(\*\*)**
 inter_packet_delay             rw      DevLong                 GigE inter packet delay, in ticks **(\*\*)**
+inter_packet_delay_us          rw      DevDouble               GigE inter packet delay, in microseconds **(\*\*)**
 timestamp_tick_frequency       ro      DevLong64               GigE timestamp tick frequency, in Hz **(\*\*)**
 ============================== ======= ======================= ============================================================
 
@@ -59,8 +60,9 @@ timestamp_tick_frequency       ro      DevLong64               GigE timestamp ti
 **(\*\*)** GigE cameras only, these attributes are not created for USB cameras. The *packet_size* and *inter_packet_delay* properties give the values applied at startup,
 the attributes allow to change them at runtime. The packet size must fit the network MTU (use jumbo frames for 8000)
 and cannot be changed during an acquisition.
-The inter packet delay is expressed in camera timestamp ticks, the tick duration is 1 / *timestamp_tick_frequency*
-(usually 125 MHz, i.e. 8 ns per tick).
+The *inter_packet_delay* property and attribute are expressed in camera timestamp ticks, the tick duration is
+1 / *timestamp_tick_frequency* (usually 125 MHz, i.e. 8 ns per tick). The *inter_packet_delay_us* attribute gives
+the same delay in microseconds, a written value is rounded to the nearest tick.
 
 
 Commands

@@ -113,9 +113,13 @@ class Basler(Device):
         cam = self._BaslerCam
         if cam is not None and cam.isGigE() and not getattr(self, "_gige_attrs_added", False):
             for attr_data_dict in self._GigEAttributes:
-                attr_data_dict = dict(attr_data_dict, fget=self._read_gige_attr)
+                name = attr_data_dict["name"]
+                # specific _read_<name>/_write_<name> if any, else generic getX/setX
+                attr_data_dict = dict(
+                    attr_data_dict, fget=getattr(self, "_read_" + name, self._read_gige_attr)
+                )
                 if attr_data_dict["access"] == AttrWriteType.READ_WRITE:
-                    attr_data_dict["fset"] = self._write_gige_attr
+                    attr_data_dict["fset"] = getattr(self, "_write_" + name, self._write_gige_attr)
                 self.add_attribute(PyTango.AttrData.from_dict(attr_data_dict))
             self._gige_attrs_added = True
 
@@ -137,6 +141,13 @@ class Basler(Device):
                    "see timestamp_tick_frequency",
         },
         {
+            "name": "inter_packet_delay_us",
+            "dtype": PyTango.DevDouble,
+            "access": AttrWriteType.READ_WRITE,
+            "unit": "us",
+            "doc": "GigE inter-packet delay in microseconds, rounded to the camera tick",
+        },
+        {
             "name": "timestamp_tick_frequency",
             "dtype": PyTango.DevLong64,
             "access": AttrWriteType.READ,
@@ -152,6 +163,20 @@ class Basler(Device):
     def _write_gige_attr(self, attr):
         setter = "set" + attr.get_name().title().replace("_", "")
         getattr(self._BaslerCam, setter)(attr.get_write_value())
+
+    def _tick_frequency(self):
+        freq = self._BaslerCam.getTimestampTickFrequency()
+        if freq <= 0:
+            raise RuntimeError("Camera timestamp tick frequency not available")
+        return freq
+
+    def _read_inter_packet_delay_us(self, attr):
+        ticks = self._BaslerCam.getInterPacketDelay()
+        attr.set_value(ticks * 1e6 / self._tick_frequency())
+
+    def _write_inter_packet_delay_us(self, attr):
+        ticks = round(attr.get_write_value() * self._tick_frequency() / 1e6)
+        self._BaslerCam.setInterPacketDelay(int(ticks))
 
     # ------------------------------------------------------------------
     #    Commands
