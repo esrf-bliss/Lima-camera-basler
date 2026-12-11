@@ -88,6 +88,7 @@ namespace Basler
 
     void setInterPacketDelay(int ipd);
     void getInterPacketDelay(int& ipd /Out/);
+    void getTimestampTickFrequency(long long& freq /Out/);
 
     void setSocketBufferSize(int sbs);
 

@@ -51,6 +51,7 @@ gain                           rw      DevDouble               Normalized gain i
 auto_gain                      rw      DevBoolean              Continuous auto gain on/off (False if not supported by the camera)
 packet_size                    rw      DevLong                 GigE packet size, in bytes **(\*\*)**
 inter_packet_delay             rw      DevLong                 GigE inter packet delay, in ticks **(\*\*)**
+timestamp_tick_frequency       ro      DevLong64               GigE timestamp tick frequency, in Hz **(\*\*)**
 ============================== ======= ======================= ============================================================
 
 **(\*)** Use the command getAttrStringValueList to get the list of the supported value for these attributes. 
@@ -58,8 +59,8 @@ inter_packet_delay             rw      DevLong                 GigE inter packet
 **(\*\*)** GigE cameras only. The *packet_size* and *inter_packet_delay* properties give the values applied at startup,
 the attributes allow to change them at runtime. The packet size must fit the network MTU (use jumbo frames for 8000)
 and cannot be changed during an acquisition.
-The inter packet delay is expressed in camera timestamp ticks, the tick duration is given by the camera
-*GevTimestampTickFrequency* parameter (usually 125 MHz, i.e. 8 ns per tick).
+The inter packet delay is expressed in camera timestamp ticks, the tick duration is 1 / *timestamp_tick_frequency*
+(usually 125 MHz, i.e. 8 ns per tick).
 
 
 Commands

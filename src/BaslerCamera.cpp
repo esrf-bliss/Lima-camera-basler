@@ -1482,6 +1482,24 @@ void Camera::getInterPacketDelay(int& ipd)
 }
 
 //-----------------------------------------------------
+// tick frequency (Hz) of the inter-packet delay unit
+//-----------------------------------------------------
+void Camera::getTimestampTickFrequency(long long& freq)
+{
+    DEB_MEMBER_FUNCT();
+    freq = 0;
+    try
+    {
+        freq = Camera_->GevTimestampTickFrequency.GetValue();
+    }
+    catch (Pylon::GenericException &e)
+    {
+        DEB_WARNING() << e.GetDescription();
+    }
+    DEB_RETURN() << DEB_VAR1(freq);
+}
+
+//-----------------------------------------------------
 //
 //-----------------------------------------------------
 void Camera::setSocketBufferSize(int sbs)

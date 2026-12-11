@@ -243,6 +243,17 @@ class Basler(Device):
         fset=_inter_packet_delay_fset,
     )
 
+    _timestamp_tick_frequency_fget, _ = AttrHelper.make_fget_fset(
+        "timestamp_tick_frequency", lambda self: self._BaslerCam
+    )
+    timestamp_tick_frequency = attribute(
+        dtype=int,
+        access=AttrWriteType.READ,
+        unit="Hz",
+        doc="GigE timestamp tick frequency, gives the inter_packet_delay tick duration",
+        fget=_timestamp_tick_frequency_fget,
+    )
+
 
 #----------------------------------------------------------------------------
 # Plugins
